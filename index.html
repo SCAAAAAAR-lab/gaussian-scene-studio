@@ -8258,8 +8258,12 @@ function createOverview() {
       const candidates = [];
       if (overview.copy && mesh?.visible) candidates.push({ copy: overview.copy, source: mesh });
       for (const [source, entry] of overview.extraCopies) if (entry.copy && source.visible) candidates.push({ copy: entry.copy, source });
-      const hits = raycaster.intersectObjects(candidates.map(item => item.copy), false);
-      const found = candidates.find(item => item.copy === hits[0]?.object);
+      const hits = raycaster.intersectObjects(candidates.map(item => item.copy), true);
+      let hitObject = hits[0]?.object, found = null;
+      while (hitObject && !found) {
+        found = candidates.find(item => item.copy === hitObject);
+        hitObject = hitObject.parent;
+      }
       if (!found) { setStatus("没有选中模型，请点击模型表面重试。", true); return; }
       overviewModel = found.source; selectedLayer = overviewModel === mesh ? -1 : extraLayers.findIndex(e => e.mesh === overviewModel);
       overviewModel.updateMatrixWorld(true);
