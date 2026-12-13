@@ -868,7 +868,7 @@
     <summary>场景模型 <em>多模型</em></summary>
     <div class="btns" style="margin-bottom:7px"><button id="openSuperSplat" type="button">打开高斯编辑区</button></div>
     <p style="color:var(--ink-dim);margin:5px 0">支持导入 OBJ、GLB 网格和高斯；GLB 的高斯点编辑不可用。多模型暂不能逐个更新回右侧。</p>
-    <div class="btns"><button id="layerAdd" type="button">添加模型</button><select id="layerSelect" aria-label="选择场景模型"><option value="">暂无附加模型</option></select></div>
+    <div class="btns"><button id="layerAdd" type="button">添加模型</button><button id="imagePlaneAdd" type="button">添加图片平面</button><input id="imagePlaneFile" type="file" accept="image/*" hidden><select id="layerSelect" aria-label="选择场景模型"><option value="">暂无附加模型</option></select></div>
     <div class="btns" style="margin:7px 0"><button id="layerMoveTool" type="button">画面移动</button><button id="layerScaleTool" type="button">画面缩放</button><button id="layerDoneTool" type="button">完成编辑</button></div>
     <div class="btns" style="margin:7px 0"><button id="modelAddKey" type="button">给模型打关键帧</button><button id="modelRemoveKey" type="button">删除当前模型关键帧</button><button id="modelPrevKey" type="button">上一个点</button><button id="modelNextKey" type="button">下一个点</button></div>
     <div class="btns"><button id="modelSpin" type="button" title="为选中模型生成一整圈旋转；替换此模型的现有关键帧">生成一圈旋转动画</button></div>
@@ -1152,6 +1152,7 @@
       <select id="bgColor" title="The colour behind the capture, in the live view and the export. Depth fade fades toward it. Hue uses the three sliders below, which can be keyframed or mapped to audio.">
         <option value="transparent">透明背景</option>
         <option value="custom">自定义颜色</option>
+        <option value="image">自定义图片</option>
         <option value="void">Void</option>
         <option value="light" selected>Light grey</option>
         <option value="black">Black</option>
@@ -1163,7 +1164,8 @@
       <input type="color" id="bgCustom" value="#e5ece9" aria-label="背景填充颜色" title="自定义背景颜色">
       <button type="button" id="saveTransparentPng">保存当前画面 PNG</button>
     </div>
-    <p style="color:var(--ink-dim);margin:5px 0">透明模式可导出透明 PNG。当前 MP4 视频不支持透明背景。</p>
+    <div class="btns" style="margin-bottom:8px"><button type="button" id="bgImagePick">上传背景图片</button><input id="bgImageFile" type="file" accept="image/*" hidden><span id="bgImageName">未选择图片</span></div>
+    <p style="color:var(--ink-dim);margin:5px 0">图片按画面比例居中裁切，预览和图片、视频导出共用。透明模式可导出透明 PNG，MP4 不支持透明背景。</p>
     <div id="bgHueRows">
       <div class="row" title="Background hue."><label>Hue</label><output id="o-bgHue">—</output>
         <input type="range" class="hue" id="p-bgHue" min="0" max="1" step="0.005" value="0.6"></div>
@@ -1823,6 +1825,34 @@ stage.appendChild(renderer.domElement);
 const BG_COLORS = { void: 0x08090b, light: 0xe5ece9, black: 0x000000, grey: 0x808080, white: 0xffffff, chroma: 0x00ff00 };
 const _bgC = new THREE.Color();
 let _bgKey = "";
+let backgroundImageTexture = null;
+function updateBackgroundImage() {
+  if (!backgroundImageTexture || $("bgColor").value !== "image") return;
+  const image = backgroundImageTexture.image;
+  const frameAspect = camera.aspect, imageAspect = image.width / image.height;
+  if (!(frameAspect > 0 && imageAspect > 0)) return;
+  const x = Math.min(1, frameAspect / imageAspect), y = Math.min(1, imageAspect / frameAspect);
+  backgroundImageTexture.repeat.set(x, y);
+  backgroundImageTexture.offset.set((1-x)/2, (1-y)/2);
+}
+$("bgImagePick").onclick = () => $("bgImageFile").click();
+$("bgImageFile").onchange = async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  try {
+    const texture = await new THREE.TextureLoader().loadAsync(url);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    if (backgroundImageTexture) backgroundImageTexture.dispose();
+    backgroundImageTexture = texture;
+    $("bgImageName").textContent = file.name;
+    $("bgColor").value = "image";
+    _bgKey = "";
+    applyBgColor();
+    setStatus("背景图片已加载，将包含在图片和视频导出中。");
+  } catch (error) { console.error(error); setStatus("背景图片无法读取：" + (error.message || String(error)), true); }
+  finally { URL.revokeObjectURL(url); event.target.value = ""; }
+};
 /* Hits counted up to `seconds` on the timeline, from the analysed onset
    times — a pure function of the playhead, so a held colour scrubs and
    exports exactly. A looping track adds its whole hit count per pass. */
@@ -1864,6 +1894,8 @@ function applyBgColor() {
   if (key === _bgKey) return;          // called from every pushUniforms(); only act on a change
   _bgKey = key;
   const hex = _bgC.getHex();
+  scene.background = sel === "image" && backgroundImageTexture ? backgroundImageTexture : null;
+  updateBackgroundImage();
   renderer.setClearColor(hex, sel === "transparent" ? 0 : 1);
   stage.style.background = sel === "transparent" ? "repeating-conic-gradient(#d8dfdc 0% 25%, #f2f5f3 0% 50%) 0 / 20px 20px" : "";
   /* Depth fade (Phase 4) fades toward whatever background is showing, so
@@ -2784,6 +2816,7 @@ postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
 // Full effects are enabled by default; fast preview is an explicit opt-in.
 let fastPreview = false;
 function renderWithPost() {
+  updateBackgroundImage();
   renderer.setRenderTarget(null);
   renderer.render(scene, camera);
   if (fastPreview && !rendering && postMat.uniforms.edgeSoftAmount.value <= 0) return;
@@ -6309,6 +6342,31 @@ async function addLayer(file) {
     console.error(err); setStatus(`添加模型失败：${err.message}`, true);
   }
 }
+$("imagePlaneAdd").onclick = () => $("imagePlaneFile").click();
+$("imagePlaneFile").onchange = async event => {
+  const file = event.target.files?.[0]; event.target.value = "";
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  try {
+    const texture = await new THREE.TextureLoader().loadAsync(url);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const ratio = texture.image.width / texture.image.height;
+    const material = new THREE.MeshBasicMaterial({map:texture, side:THREE.DoubleSide, transparent:true});
+    material.userData.originalColor = material.color.clone(); material.userData.originalOpacity = 1;
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(2 * ratio, 2), material);
+    const layer = new THREE.Group(); layer.add(plane); layer.name = file.name;
+    layer.userData.isGLB = true; layer.userData.meshLook = {brightness:{value:1},contrast:{value:1}};
+    layer.userData.grain = {enabled:false,count:30000,size:.03,opacity:.4,spread:.003,points:null};
+    layer.opacity = 1; layer.recolor = new THREE.Color(1,1,1);
+    layer.getBoundingBox = function(){this.updateMatrixWorld(true); return new THREE.Box3().setFromObject(this).applyMatrix4(this.matrixWorld.clone().invert());};
+    layer.updateVersion = function(){material.color.copy(material.userData.originalColor).multiply(this.recolor); material.opacity=this.opacity;};
+    layer.dispose = function(){plane.geometry.dispose(); material.dispose(); texture.dispose();};
+    scene.add(layer); extraLayers.push({name:'图片：'+file.name,mesh:layer}); selectedLayer=extraLayers.length-1;
+    $("drop").classList.add("hide"); refreshLayers(); setCamMode("manual"); reframe(); syncCameraRigUI();
+    setStatus("图片平面已添加。可在模型列表选择，并使用第三视角移动、旋转和缩放。");
+  } catch(error) { console.error(error); setStatus("图片平面加载失败："+error.message,true); }
+  finally { URL.revokeObjectURL(url); }
+};
 $("layerAdd").onclick = () => $("layerFile").click();
 $("layerFile").onchange = async (event) => { const files = Array.from(event.target.files || []); event.target.value = ""; for (const file of files) await addLayer(file); };
 for(const [id,key,digits] of [['edgeSoftAmount','edgeSoftAmount',2],['edgeSoftRadius','edgeSoftRadius',1],['edgeSoftTexture','edgeSoftTexture',2]]) $(id).addEventListener('input',()=>{postMat.uniforms[key].value=Number($(id).value);$(id+'Value').textContent=Number($(id).value).toFixed(digits);});
@@ -9042,6 +9100,7 @@ $("render").onclick = async () => {
        One settle before the frame loop starts fixes it — cheap, and the
        loop's own per-frame settle already proves this pattern works. */
     await spark.update({ scene, camera });
+    updateBackgroundImage();
     renderer.render(scene, camera);
 
     for (let i = 0; i < total; i++) {
