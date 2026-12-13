@@ -47,7 +47,7 @@
   #stage{position:fixed; inset:0 var(--rail) calc(var(--dock) + var(--lane)) 0; background:var(--void)}
   #viewNav{position:absolute; z-index:7; top:14px; right:16px; display:flex; flex-direction:column; gap:6px; align-items:flex-end}
   #viewNav .navrow{display:flex; gap:5px}
-  #cameraOverview{position:absolute;z-index:31;top:65px;right:12px;width:min(480px,80%);height:390px;min-width:320px;min-height:300px;max-width:95%;max-height:90%;resize:both;overflow:auto;display:flex;flex-direction:column;background:#f3f6f5;border:1px solid #9eb5ad;box-shadow:0 3px 18px #0003;color:#273d38}
+  #cameraOverview{position:absolute;z-index:31;top:65px;right:12px;width:min(480px,80%);height:390px;min-width:180px;min-height:140px;resize:both;overflow:auto;display:flex;flex-direction:column;background:#f3f6f5;border:1px solid #9eb5ad;box-shadow:0 3px 18px #0003;color:#273d38}
   #cameraOverview[hidden]{display:none}
   #cameraOverview .overview-bar{display:flex;gap:5px;align-items:center;padding:6px;flex-wrap:wrap}
   #cameraOverview .overview-bar strong{flex:1;font-size:11px;white-space:nowrap}
@@ -631,7 +631,7 @@
     <div class="overview-bar"><strong>摄影机摆放 · 第三视角</strong><button type="button" id="overviewExpand">放大窗口</button><button type="button" id="overviewFrame">回中</button><button type="button" id="overviewClose">关闭</button></div>
     <div id="overviewViewport"></div>
     <div class="overview-bar"><button type="button" id="overviewModel">选择模型</button><button type="button" id="overviewModelKey">模型打点</button><button type="button" id="overviewCreate">添加摄影机</button><button type="button" id="overviewMove" class="on">移动</button><button type="button" id="overviewRotate">旋转</button><button type="button" id="overviewScale">缩放</button><button type="button" id="overviewSpace" title="切换场景坐标和局部坐标">场景坐标</button><select id="overviewKeys" aria-label="选择摄影机关键帧"></select><button type="button" id="overviewAdd">摄影机打点</button></div>
-    <div id="overviewHint">点“选择模型”后点击模型，再用移动、旋转或缩放手柄调整；也可以添加摄影机。拖动窗口右下角调整大小。</div>
+    <div id="overviewHint">点击模型即可选中，再使用移动、旋转或缩放手柄；点击摄影机可切换到它的视角。拖动窗口右下角调整大小。</div>
   </div>
   <div id="osd">
     <div><b>splats</b><span id="t-splats">—</span></div>
@@ -8254,33 +8254,36 @@ function createOverview() {
     const point = new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
     viewScene.updateMatrixWorld(true);
     raycaster.setFromCamera(point, viewCamera);
-    if (overviewModelMode) {
-      const candidates = [];
-      if (overview.copy && mesh?.visible) candidates.push({ copy: overview.copy, source: mesh });
-      for (const [source, entry] of overview.extraCopies) if (entry.copy && source.visible) candidates.push({ copy: entry.copy, source });
-      const hits = raycaster.intersectObjects(candidates.map(item => item.copy), true);
-      let hitObject = hits[0]?.object, found = null;
-      while (hitObject && !found) {
-        found = candidates.find(item => item.copy === hitObject);
-        hitObject = hitObject.parent;
-      }
-      if (!found) { setStatus("没有选中模型，请点击模型表面重试。", true); return; }
-      overviewModel = found.source; selectedLayer = overviewModel === mesh ? -1 : extraLayers.findIndex(e => e.mesh === overviewModel);
-      overviewModel.updateMatrixWorld(true);
-      overview.modelCenterLocal=overviewModel.getBoundingBox(true).getCenter(new THREE.Vector3());
-      modelProxy.position.copy(overview.modelCenterLocal).applyMatrix4(overviewModel.matrixWorld);
-      modelProxy.quaternion.identity(); modelProxy.scale.set(1,1,1);
-      gizmo.attach(modelProxy); gizmo.enabled = true;
-      refreshLayers(); setStatus("已选中模型，可使用移动、旋转和缩放手柄。"); return;
+    const keyHits = raycaster.intersectObjects([...overview.keyIcons.values()].map(icon => icon.pick));
+    const key = keyHits[0]?.object.userData.cameraKey;
+    if (key && CAMKEYS.includes(key)) {
+      if (playing) $("play").click();
+      overviewModelMode = false; overviewModel = null;
+      $("overviewModel").classList.remove("on");
+      if (gizmo.mode === "scale") setOverviewTransformMode("translate");
+      overviewDraft = false; overviewSelected = key;
+      setCamMode("keyframes"); setPlayhead(key.t);
+      refreshOverviewKeys(); syncCameraRigUI();
+      setStatus(`已切换到摄影机 ${CAMKEYS.indexOf(key) + 1} 的第一视角。`); return;
     }
-    const hits = raycaster.intersectObjects([...overview.keyIcons.values()].map(icon => icon.pick));
-    const key = hits[0]?.object.userData.cameraKey;
-    if (!key || !CAMKEYS.includes(key)) return;
-    if (playing) $("play").click();
-    overviewDraft = false; overviewSelected = key;
-    setCamMode("keyframes"); setPlayhead(key.t);
-    refreshOverviewKeys(); syncCameraRigUI();
-    setStatus(`已切换到摄影机 ${CAMKEYS.indexOf(key) + 1} 的第一视角。`);
+    const candidates = [];
+    if (overview.copy && mesh?.visible) candidates.push({ copy: overview.copy, source: mesh });
+    for (const [source, entry] of overview.extraCopies) if (entry.copy && source.visible) candidates.push({ copy: entry.copy, source });
+    const hits = raycaster.intersectObjects(candidates.map(item => item.copy), true);
+    let hitObject = hits[0]?.object, found = null;
+    while (hitObject && !found) {
+      found = candidates.find(item => item.copy === hitObject);
+      hitObject = hitObject.parent;
+    }
+    if (!found) return;
+    overviewModelMode = true; $("overviewModel").classList.add("on");
+    overviewModel = found.source; selectedLayer = overviewModel === mesh ? -1 : extraLayers.findIndex(e => e.mesh === overviewModel);
+    overviewModel.updateMatrixWorld(true);
+    overview.modelCenterLocal = overviewModel.getBoundingBox(true).getCenter(new THREE.Vector3());
+    modelProxy.position.copy(overview.modelCenterLocal).applyMatrix4(overviewModel.matrixWorld);
+    modelProxy.quaternion.identity(); modelProxy.scale.set(1,1,1);
+    gizmo.attach(modelProxy); gizmo.enabled = true;
+    refreshLayers(); setStatus("已选中模型，可使用移动、旋转和缩放手柄。");
   });
   gizmo.addEventListener("dragging-changed", (event) => { overview.dragging = event.value; nav.enabled = !event.value; });
   gizmo.addEventListener("objectChange", () => {
