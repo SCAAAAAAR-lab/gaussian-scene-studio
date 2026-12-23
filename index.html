@@ -821,7 +821,7 @@
     <div class="btns" style="margin-bottom:9px"><button id="reload">Load splat…</button><button id="repairSplat" title="Removes only oversized and needle-shaped Gaussian outliers; useful for imported scans with edge streaks.">Repair edge streaks</button></div>
     <label class="check"><input type="checkbox" id="useLod"> Level of detail on next load (large scans)</label>
     <p style="color:var(--ink-dim); margin:8px 0 0">
-      .glb, .ply, .spz, .splat, .ksplat, .sog, .zip or .rad. Or drop the file on the viewport.
+      .glb, .obj, .stl, .ply, .spz, .splat, .ksplat, .sog, .zip or .rad. Or drop the file on the viewport.
       A new splat clears the transform and camera keys, which belong to the old capture.
     </p>
   </details>
@@ -867,7 +867,7 @@
   <details class="mod" data-group="layers" data-tab="model" open>
     <summary>场景模型 <em>多模型</em></summary>
     <div class="btns" style="margin-bottom:7px"><button id="openSuperSplat" type="button">打开高斯编辑区</button></div>
-    <p style="color:var(--ink-dim);margin:5px 0">支持导入 OBJ、GLB 网格和高斯；GLB 的高斯点编辑不可用。多模型暂不能逐个更新回右侧。</p>
+    <p style="color:var(--ink-dim);margin:5px 0">支持导入 OBJ、GLB、STL 网格和高斯；GLB 的高斯点编辑不可用。多模型暂不能逐个更新回右侧。</p>
     <div class="btns"><button id="layerAdd" type="button">添加模型</button><button id="imagePlaneAdd" type="button">添加图片平面</button><input id="imagePlaneFile" type="file" accept="image/*" hidden><select id="layerSelect" aria-label="选择场景模型"><option value="">暂无附加模型</option></select></div>
     <div class="btns" style="margin:7px 0"><button id="layerMoveTool" type="button">画面移动</button><button id="layerRotateTool" type="button">画面旋转</button><button id="layerScaleTool" type="button">画面缩放</button><button id="layerDoneTool" type="button">完成编辑</button></div>
     <div class="btns" style="margin:7px 0"><button id="modelAddKey" type="button">给模型打关键帧</button><button id="modelRemoveKey" type="button">删除当前模型关键帧</button><button id="modelPrevKey" type="button">上一个点</button><button id="modelNextKey" type="button">下一个点</button></div>
@@ -887,13 +887,13 @@
     <div class="btns" style="margin:7px 0"><button id="pointCopy" type="button">复制选中</button><button id="pointPaste" type="button">粘贴为模型</button><button id="pointSplit" type="button">分离选中</button></div>
     <p id="pointStatus" style="color:var(--ink-dim);margin:5px 0">框选会选中画面范围内前后所有点。复制和分离暂不保留视角相关颜色。</p>
     <p style="color:var(--ink-dim);margin:5px 0">选择模型，再点“画面移动”拖动彩色箭头，或点“画面缩放”拖动中心方块。</p>
-    <p style="color:var(--ink-dim);margin:7px 0">OBJ、GLB 可独立加载；从列表选择并分别调整。</p>
+    <p style="color:var(--ink-dim);margin:7px 0">OBJ、GLB、STL 可独立加载；从列表选择并分别调整。</p>
     <label class="check"><input type="checkbox" id="layerVisible" checked> 显示选中模型</label>
     <div class="btns" style="margin:6px 0"><label>X <input id="layerX" type="number" step="0.01" value="0"></label><label>Y <input id="layerY" type="number" step="0.01" value="0"></label><label>Z <input id="layerZ" type="number" step="0.01" value="0"></label></div>
     <div class="btns" style="margin:6px 0"><label>旋转 X <input id="layerRX" type="number" step="1" value="0"></label><label>Y <input id="layerRY" type="number" step="1" value="0"></label><label>Z <input id="layerRZ" type="number" step="1" value="0"></label></div>
     <div class="btns" style="margin:6px 0"><label>缩放 <input id="layerScale" type="number" min="0.001" step="0.1" value="1"></label><label>透明度 <input id="layerOpacity" type="number" min="0" max="1" step="0.05" value="1"></label><label>颜色 <input id="layerColor" type="color" value="#ffffff"></label></div>
     <label>模型不透明度 <input id="layerOpacitySlider" type="range" min="0" max="100" step="1" value="100" aria-label="模型不透明度"> <span id="layerOpacityPercent">100%</span></label>
-    <p style="color:var(--ink-dim);margin:5px 0">选择 OBJ 或 GLB 后拖动：100% 完全不透明，0% 完全透明。</p>
+    <p style="color:var(--ink-dim);margin:5px 0">选择 OBJ、GLB 或 STL 后拖动：100% 完全不透明，0% 完全透明。</p>
     <label>画面边缘柔化 <input id="edgeSoftAmount" type="range" min="0" max="1" step="0.01" value="0"> <span id="edgeSoftAmountValue">0.00</span></label>
     <label>柔化范围 <input id="edgeSoftRadius" type="range" min="1" max="12" step="0.5" value="3"> <span id="edgeSoftRadiusValue">3.0</span> px</label>
     <label>边缘不规则度 <input id="edgeSoftTexture" type="range" min="0" max="1" step="0.01" value="0.25"> <span id="edgeSoftTextureValue">0.25</span></label>
@@ -908,7 +908,7 @@
     <p style="color:var(--ink-dim);margin:5px 0">柔和颗粒叠加在模型表面，边缘随视角出现；这是外观效果，不生成高斯 PLY。</p>
     <label>网格亮度 <input id="meshBrightness" type="range" min="0" max="2" step="0.01" value="1"> <span id="meshBrightnessValue">1.00</span></label>
     <label>网格对比度 <input id="meshContrast" type="range" min="0" max="2" step="0.01" value="1"> <span id="meshContrastValue">1.00</span></label>
-    <p style="color:var(--ink-dim);margin:5px 0">亮度和对比度用于选中的 OBJ / GLB；颜色与透明度也可直接调整。</p>
+    <p style="color:var(--ink-dim);margin:5px 0">亮度和对比度用于选中的 OBJ / GLB / STL；颜色与透明度也可直接调整。</p>
     <div class="btns"><button id="layerApply" type="button">应用</button><button id="layerRemove" type="button">从场景移除</button></div>
     <p style="color:var(--ink-dim);margin:7px 0">注意：附加模型暂不保存在预设中；刷新页面后需重新加载和调整。</p>
   </details>
@@ -1634,8 +1634,8 @@
 
 </aside>
 
-<input type="file" id="file" accept=".ply,.spz,.splat,.ksplat,.sog,.zip,.rad,.glb,.obj" hidden>
-<input type="file" id="layerFile" accept=".ply,.spz,.splat,.ksplat,.sog,.zip,.rad,.glb,.obj" multiple hidden>
+<input type="file" id="file" accept=".ply,.spz,.splat,.ksplat,.sog,.zip,.rad,.glb,.obj,.stl" hidden>
+<input type="file" id="layerFile" accept=".ply,.spz,.splat,.ksplat,.sog,.zip,.rad,.glb,.obj,.stl" multiple hidden>
 <input type="file" id="presetFile" accept=".json,application/json" hidden>
 <!-- iOS Safari greys out everything in Files when `accept` is a bare
      `audio/*` wildcard — it matches against the system UTI rather than the
@@ -1688,6 +1688,7 @@ import { SnowEffect as OpenThreeSnowEffect } from "./vendor/3dgs-weather/SnowEff
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
+import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { SparkRenderer, SplatMesh, PackedSplats, dyno } from "@sparkjsdev/spark";
 import { Muxer, ArrayBufferTarget } from "mp4-muxer";
@@ -6336,8 +6337,16 @@ async function addGLB(file) {
   try {
     setStatus(`正在加载模型 ${file.name}…`);
     const bytes=await readFileWithProgress(file,file.name);
-    const isObj=/\.obj$/i.test(file.name);
-    const model=isObj ? new OBJLoader().parse(new TextDecoder().decode(bytes)) : (await new Promise((resolve,reject)=>new GLTFLoader().parse(bytes.buffer,'',resolve,reject))).scene;
+    const isObj=/\.obj$/i.test(file.name), isStl=/\.stl$/i.test(file.name);
+    let model;
+    if (isStl) {
+      const geometry = new STLLoader().parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+      if (!geometry.attributes.position?.count) { geometry.dispose(); throw new Error("STL 中没有可显示的三角面"); }
+      if (!geometry.attributes.normal) geometry.computeVertexNormals();
+      model = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({color: geometry.attributes.color ? 0xffffff : 0x899093, vertexColors: !!geometry.attributes.color, roughness: 0.8}));
+    } else {
+      model = isObj ? new OBJLoader().parse(new TextDecoder().decode(bytes)) : (await new Promise((resolve,reject)=>new GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),'',resolve,reject))).scene;
+    }
     layer=new THREE.Group();layer.name=file.name;layer.userData.isGLB=true;layer.add(model);
     layer.opacity=1;layer.recolor=new THREE.Color(1,1,1);
     layer.userData.meshLook={brightness:{value:1},contrast:{value:1}};
@@ -6356,7 +6365,7 @@ async function addGLB(file) {
   } catch(err){if(layer){scene.remove(layer);layer.dispose?.();}console.error(err);setStatus(`模型加载失败：${err.message}`,true);}
 }
 async function addLayer(file) {
-  if (file && /\.(glb|obj)$/i.test(file.name)) return addGLB(file);
+  if (file && /\.(glb|obj|stl)$/i.test(file.name)) return addGLB(file);
   if (!mesh) { setStatus("请先加载主模型，再添加其他模型。", true); return; }
   if (!file || !SPLAT_RE.test(file.name)) { setStatus("请选择高斯模型文件。", true); return; }
   if (rendering || splatLoading) { setStatus("请等待当前任务完成。", true); return; }
@@ -6473,7 +6482,7 @@ refreshLayers();
 
 async function handleFile(f) {
   if (!f) return;
-  if (/\.(glb|obj)$/i.test(f.name)) return addGLB(f);
+  if (/\.(glb|obj|stl)$/i.test(f.name)) return addGLB(f);
   if (/\.json$/i.test(f.name)) return readPreset(f);
   if (AUDIO_RE.test(f.name) || /^audio\//i.test(f.type)) return loadAudio(f);
   if (SPLAT_RE.test(f.name)) {
@@ -6484,7 +6493,7 @@ async function handleFile(f) {
   }
   setStatus(
     `Can't open ${f.name} — expected a splat (.ply .spz .splat .ksplat .sog), ` +
-    `audio, or a .json preset.`, true);
+    `a mesh (.glb .obj .stl), audio, or a .json preset.`, true);
 }
 
 /* Touch pickers cannot be trusted to filter; let the router sort it out. */
